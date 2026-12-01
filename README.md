@@ -43,3 +43,41 @@ Use either `SMTP_USE_STARTTLS=true` (commonly port 587) or `SMTP_USE_SSL=true`
 (commonly port 465), not both. The account is still created if email delivery
 is unavailable; the signup flow will clearly report that the welcome email
 could not be sent. For local testing, use a local SMTP catcher such as Mailpit.
+
+
+## AI assistant setup
+
+The AI assistant uses an OpenAI-compatible chat-completions endpoint. Ollama can run locally:
+
+```bash
+ollama pull qwen2.5:3b
+ollama serve
+```
+
+Copy `backend/.env.example` to `backend/.env` and configure:
+
+```env
+AI_BASE_URL=http://localhost:11434/v1
+AI_MODEL=qwen2.5:3b
+AI_API_KEY=
+AI_TIMEOUT_SECONDS=45
+```
+
+For a hosted OpenAI-compatible provider, set its chat-completions base URL, model name, and API key. The backend does not expose the provider key to the browser.
+
+## Runtime configuration
+
+- Set `JWT_SECRET_KEY` to a unique random value of at least 32 characters in production.
+- Set `CORS_ALLOWED_ORIGINS` to a comma-separated list of trusted frontend origins.
+- `USD_TO_PKR_RATE` is a configurable conversion rate used when recording transactions. Its default remains 280 for backward compatibility; update it deliberately. It is not a live market quote.
+- The authenticated AI endpoint is `POST /api/v1/assistant/ask`.
+- The baseline spending forecast is `GET /api/v1/analytics/forecast`. It uses a simple moving average, not a trained ML model.
+- Download a user's transaction history from `GET /api/v1/reports/transactions.csv`.
+
+## Backend tests
+
+From the `backend` directory:
+
+```bash
+pytest
+```
