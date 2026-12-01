@@ -111,6 +111,26 @@ export const api = {
     request<CategoryBreakdown[]>(`/analytics/categories${month ? `?month=${month}` : ''}`),
   trendAnalytics: (months = 6) =>
     request<TrendPoint[]>(`/analytics/trends?months=${months}`),
+  spendingForecast: (months = 6) =>
+    request<{ method: string; lookback_months: number; months_used: string[]; predicted_expense: string; note: string }>(`/analytics/forecast?months=${months}`),
+  askAssistant: (question: string) =>
+    request<{ answer: string; model: string }>('/assistant/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }),
+  downloadTransactionReport: async () => {
+    const response = await fetch(`${API_BASE_URL}/reports/transactions.csv`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('paisawise_token') ?? ''}` },
+    })
+    if (!response.ok) throw new Error('Could not download the transaction report')
+    const file = await response.blob()
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'paisawise-transactions.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  },
   budgets: (month?: string) =>
     request<Budget[]>(`/budgets${month ? `?month=${month}` : ''}`),
   createBudget: (payload: { month: string; category: string; limit_amount: string }) =>

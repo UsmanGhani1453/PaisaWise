@@ -140,3 +140,29 @@ def test_transaction_requires_authentication():
             "transaction_date": "2026-11-29",
         },
     ).status_code == 401
+
+
+def test_search_treats_regex_metacharacters_as_literal_text():
+    headers = authenticated_user("Regex Search User", "transaction-regex@example.com")
+    for description in ("Coffee shop", "CoffeeXshop", "Coffee shop (work)"):
+        response = client.post(
+            "/api/v1/transactions",
+            headers=headers,
+            json={
+                "type": "expense",
+                "description": description,
+                "amount": "100",
+                "currency": "PKR",
+                "category": "Food",
+                "transaction_date": "2026-11-20",
+            },
+        )
+        assert response.status_code == 201
+
+    results = client.get(
+        "/api/v1/transactions",
+        headers=headers,
+        params={"search": "Coffee.shop"},
+    )
+    assert results.status_code == 200
+    assert results.json() == []

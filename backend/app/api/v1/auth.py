@@ -11,6 +11,7 @@ from app.core.security import (
     verify_password,
 )
 from app.repositories.users import create_user, find_by_email, find_by_id, update_user
+from app.repositories.transactions import list_transactions
 from app.schemas.auth import (
     LoginRequest,
     ProfileUpdateRequest,
@@ -112,6 +113,15 @@ async def update_profile(
     updates = {key: value for key, value in payload.model_dump().items() if value is not None}
     if not updates:
         return current_user
+    if (
+        updates.get("base_currency")
+        and updates["base_currency"] != current_user["base_currency"]
+        and await list_transactions(current_user["id"])
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Base currency cannot be changed after transactions exist because historical conversion snapshots would become inconsistent",
+        )
     updated = await update_user(current_user["id"], updates)
     if updated is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")

@@ -1,5 +1,7 @@
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
+
+from sklearn.linear_model import LinearRegression
 
 
 def calculate_summary(
@@ -79,3 +81,46 @@ def calculate_monthly_trends(transactions: list[dict], months: int = 6) -> list[
             "expense": float(values["expense"]),
         })
     return result
+
+
+def forecast_monthly_spending(
+    transactions: list[dict],
+    lookback_months: int = 6,
+) -> dict:
+    """Forecast using linear regression when history is sufficient, otherwise an average."""
+    monthly_expenses: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+    for transaction in transactions:
+        if transaction["type"] == "expense":
+            month = str(transaction["transaction_date"])[:7]
+            monthly_expenses[month] += Decimal(transaction["amount_in_base_currency"])
+
+    observed = sorted(monthly_expenses.items())[-lookback_months:]
+    if len(observed) >= 4:
+        model = LinearRegression()
+        x_values = [[index] for index in range(len(observed))]
+        y_values = [float(amount) for _, amount in observed]
+        model.fit(x_values, y_values)
+        prediction = max(0.0, float(model.predict([[len(observed)]])[0]))
+        predicted = Decimal(str(prediction)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        method = "linear_regression"
+    else:
+        average = (
+            sum((amount for _, amount in observed), Decimal("0")) / Decimal(len(observed))
+            if observed else Decimal("0")
+        )
+        predicted = average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        method = "simple_moving_average"
+
+    return {
+        "method": method,
+        "lookback_months": len(observed),
+        "months_used": [month for month, _ in observed],
+        "predicted_expense": format(predicted, ".2f"),
+        "note": (
+            "Linear regression over recent monthly expenses; estimate may differ from actual spending."
+            if method == "linear_regression"
+            else "Baseline estimate from observed monthly expenses; add at least four months of history for regression."
+        ),
+    }

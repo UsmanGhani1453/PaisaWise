@@ -6,6 +6,7 @@ from app.services.analytics import (
     calculate_category_breakdown,
     calculate_monthly_trends,
     calculate_summary,
+    forecast_monthly_spending,
 )
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
@@ -37,3 +38,12 @@ async def trend_analytics(
 ):
     transactions = await list_transactions(current_user["id"])
     return calculate_monthly_trends(transactions, months)
+
+
+@analytics_router.get("/forecast")
+async def spending_forecast(
+    months: int = Query(default=6, ge=2, le=12),
+    current_user: dict = Depends(get_current_user),
+):
+    transactions = await list_transactions(current_user["id"])
+    return forecast_monthly_spending(transactions, months)

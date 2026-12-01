@@ -1,20 +1,17 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-
-EXCHANGE_RATES: dict[str, Decimal] = {
-    "PKR": Decimal("1"),
-    "USD": Decimal("280"),
-}
+from app.core.config import settings
 
 
 def convert_amount(amount: Decimal, source: str, target: str) -> tuple[Decimal, Decimal]:
-    if source not in EXCHANGE_RATES or target not in EXCHANGE_RATES:
+    if source not in {"PKR", "USD"} or target not in {"PKR", "USD"}:
         raise ValueError("Unsupported currency")
 
+    usd_to_pkr = settings.usd_to_pkr_rate
     if source == "PKR" and target == "USD":
-        rate = Decimal("1") / EXCHANGE_RATES["USD"]
+        rate = Decimal("1") / usd_to_pkr
     elif source == "USD" and target == "PKR":
-        rate = EXCHANGE_RATES["USD"]
+        rate = usd_to_pkr
     else:
         rate = Decimal("1")
 

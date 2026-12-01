@@ -146,6 +146,7 @@ function App() {
   const [showModal, setShowModal] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [assistantQuery, setAssistantQuery] = useState('')
+  const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantMessages, setAssistantMessages] = useState([
     { role: 'assistant', text: 'Ask me about your spending, budgets, or savings goals.' },
   ])
@@ -158,6 +159,7 @@ function App() {
   const [trends, setTrends] = useState<TrendPoint[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [goals, setGoals] = useState<SavingGoal[]>([])
+  const [spendingForecast, setSpendingForecast] = useState<{ predicted_expense: string; lookback_months: number; note: string } | null>(null)
   const [plannerDialog, setPlannerDialog] = useState<'budget' | 'goal' | null>(null)
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
   const [editingGoal, setEditingGoal] = useState<SavingGoal | null>(null)
@@ -209,6 +211,7 @@ function App() {
       setTrends([])
       setBudgets([])
       setGoals([])
+      setSpendingForecast(null)
       return
     }
     refreshTransactions()
@@ -226,18 +229,20 @@ function App() {
         type: item.type,
         color: item.type === 'income' ? '#4f75ff' : '#fb9d75',
       })))
-      const [nextSummary, nextCategories, nextTrends, nextBudgets, nextGoals] = await Promise.all([
+      const [nextSummary, nextCategories, nextTrends, nextBudgets, nextGoals, nextForecast] = await Promise.all([
         api.dashboardSummary(),
         api.categoryAnalytics(),
         api.trendAnalytics(6),
         api.budgets(currentMonth),
         api.goals(),
+        api.spendingForecast(6),
       ])
       setSummary(nextSummary)
       setCategories(nextCategories)
       setTrends(nextTrends)
       setBudgets(nextBudgets)
       setGoals(nextGoals)
+      setSpendingForecast(nextForecast)
     } catch (error) {
       setTransactionError(error instanceof Error ? error.message : 'Could not load transactions')
     }
@@ -372,19 +377,22 @@ function App() {
     }
   }
 
-  function submitQuestion(event: React.FormEvent<HTMLFormElement>) {
+  async function submitQuestion(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!assistantQuery.trim()) return
-    const topCategory = categories[0]
-    const reply = summary && Number(summary.expenses) > 0
-      ? `Your recorded expenses for this month are ${formatCurrency(summary.expenses, baseCurrency)}${topCategory ? `. Your highest-spend category is ${topCategory.category} at ${formatCurrency(topCategory.amount, baseCurrency)}` : ''}. You have ${budgets.length} budget${budgets.length === 1 ? '' : 's'} and ${goals.length} saving goal${goals.length === 1 ? '' : 's'} set up.`
-      : 'Add a few transactions and I can summarize your spending and help you review your budgets and savings goals.'
-    setAssistantMessages((current) => [
-      ...current,
-      { role: 'user', text: assistantQuery.trim() },
-      { role: 'assistant', text: reply },
-    ])
+    const question = assistantQuery.trim()
+    if (!question || assistantLoading) return
+    setAssistantMessages((current) => [...current, { role: 'user', text: question }])
     setAssistantQuery('')
+    setAssistantLoading(true)
+    try {
+      const result = await api.askAssistant(question)
+      setAssistantMessages((current) => [...current, { role: 'assistant', text: result.answer }])
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'The AI assistant could not respond.'
+      setAssistantMessages((current) => [...current, { role: 'assistant', text: message }])
+    } finally {
+      setAssistantLoading(false)
+    }
   }
 
   if (location.pathname === '/login' || location.pathname === '/signup') {
@@ -663,8 +671,19 @@ function App() {
                   <button onClick={() => { setEditingBudget(null); setPlannerDialog('budget'); setPlannerError('') }}><CalendarDays size={17} /> Set budget</button>
                   <button onClick={() => { setEditingGoal(null); setPlannerDialog('goal'); setPlannerError('') }}><Target size={17} /> Create goal</button>
                   <button onClick={() => navigateTo('Insights')}><PieChartIcon size={17} /> View insights</button>
+                  <button onClick={() => api.downloadTransactionReport().catch((error) => setTransactionError(error instanceof Error ? error.message : 'Could not export report'))}><FileText size={17} /> Download CSV report</button>
                 </article>
               </section>
+
+              {spendingForecast && spendingForecast.lookback_months > 0 && (
+                <section className="panel forecast-panel">
+                  <div className="panel-heading">
+                    <div><h2><TrendingUp size={17} /> Next-month spending estimate</h2><p>Based on your last {spendingForecast.lookback_months} recorded expense months</p></div>
+                    <strong>{formatCurrency(spendingForecast.predicted_expense, baseCurrency)}</strong>
+                  </div>
+                  <small>{spendingForecast.note}</small>
+                </section>
+              )}
 
               <section className="panel budget-panel" id="budgets">
                 <div className="panel-heading">
@@ -713,10 +732,10 @@ function App() {
                 <button onClick={() => setAssistantQuery('How are my goals progressing?')}>Review my goals</button>
               </div>
               <form className="assistant-form" onSubmit={submitQuestion}>
-                <input value={assistantQuery} onChange={(event) => setAssistantQuery(event.target.value)} placeholder="Ask about your finances..." aria-label="Ask the financial assistant" />
-                <button type="submit" aria-label="Send"><Send size={16} /></button>
+                <input value={assistantQuery} onChange={(event) => setAssistantQuery(event.target.value)} placeholder="Ask about your finances..." aria-label="Ask the financial assistant" disabled={assistantLoading} />
+                <button type="submit" aria-label="Send" disabled={assistantLoading}><Send size={16} /></button>
               </form>
-              {assistantMessages.length > 1 && <div className="latest-answer">{assistantMessages[assistantMessages.length - 1].text}</div>}
+              {assistantLoading && <div className="latest-answer" role="status">Thinking about your finances...</div>}{assistantMessages.length > 1 && <div className="latest-answer">{assistantMessages[assistantMessages.length - 1].text}</div>}
             </aside>
           </div>
         </div>
