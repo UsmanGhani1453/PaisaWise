@@ -2,7 +2,6 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-
 client = TestClient(app)
 
 
@@ -109,3 +108,13 @@ def test_analytics_requires_authentication():
     assert client.get("/api/v1/dashboard/summary").status_code == 401
     assert client.get("/api/v1/analytics/categories").status_code == 401
     assert client.get("/api/v1/analytics/trends").status_code == 401
+
+
+def test_analytics_rejects_invalid_month_number():
+    headers = create_user_and_login("analytics-month-validation@example.com")
+    assert client.get(
+        "/api/v1/dashboard/summary", headers=headers, params={"month": "2026-13"}
+    ).status_code == 422
+    assert client.get(
+        "/api/v1/analytics/categories", headers=headers, params={"month": "2026-00"}
+    ).status_code == 422

@@ -8,5 +8,6 @@ __pycache__/
 **/.env
 **/.env.local
 .pytest_cache/
+.ruff_cache/
 .coverage
 *.joblib

@@ -1,12 +1,14 @@
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1'
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1'
+
+export type Currency = 'PKR' | 'USD'
 
 export type User = {
   id: string
   name: string
   email: string
-  base_currency: 'PKR' | 'USD'
-  preferred_currencies: ('PKR' | 'USD')[]
+  base_currency: Currency
+  preferred_currencies: Currency[]
   created_at: string
 }
 
@@ -19,8 +21,8 @@ export type Transaction = {
   type: 'income' | 'expense'
   description: string
   amount: string
-  currency: 'PKR' | 'USD'
-  base_currency: 'PKR' | 'USD'
+  currency: Currency
+  base_currency: Currency
   exchange_rate_to_base: string
   amount_in_base_currency: string
   category: string
@@ -29,7 +31,7 @@ export type Transaction = {
 }
 
 export type DashboardSummary = {
-  base_currency: 'PKR' | 'USD'
+  base_currency: Currency
   income: string
   expenses: string
   balance: string
@@ -49,12 +51,20 @@ export type TrendPoint = {
   expense: number
 }
 
+export type SpendingForecast = {
+  method: string
+  lookback_months: number
+  months_used: string[]
+  predicted_expense: string
+  note: string
+}
+
 export type Budget = {
   id: string
   month: string
   category: string
   limit_amount: string
-  currency: 'PKR' | 'USD'
+  currency: Currency
   spent_amount: string
   remaining_amount: string
   percent_used: string
@@ -67,27 +77,64 @@ export type SavingGoal = {
   target_amount: string
   saved_amount: string
   remaining_amount: string
-  currency: 'PKR' | 'USD'
+  currency: Currency
   percent_complete: string
   target_date: string | null
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+function handleUnauthorized(status: number, path: string): void {
+  if (status === 401 && path !== '/auth/login') {
+    localStorage.removeItem('paisawise_token')
+    window.dispatchEvent(new Event('paisawise:unauthorized'))
+  }
+}
+
+async function fetchWithAuth(path: string, options: RequestInit = {}): Promise<Response> {
   const token = localStorage.getItem('paisawise_token')
+  const headers = new Headers(options.headers)
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
+    headers,
   })
 
-  const body = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new Error(body.detail ?? 'Something went wrong')
+    handleUnauthorized(response.status, path)
+    const body = await response.json().catch(() => ({}))
+    const detail =
+      typeof body?.detail === 'string'
+        ? body.detail
+        : Array.isArray(body?.detail) && body.detail[0]?.msg
+          ? String(body.detail[0].msg)
+          : 'Something went wrong'
+    throw new ApiError(detail, response.status)
   }
-  return body as T
+
+  return response
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetchWithAuth(path, options)
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return (await response.json()) as T
 }
 
 export const api = {
@@ -95,16 +142,25 @@ export const api = {
     name: string
     email: string
     password: string
-    base_currency: 'PKR' | 'USD'
-  }) => request<RegistrationResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+    base_currency: Currency
+  }) =>
+    request<RegistrationResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   login: (email: string, password: string) =>
     request<{ access_token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
   me: () => request<User>('/users/me'),
-  updateProfile: (payload: Partial<Pick<User, 'name' | 'base_currency' | 'preferred_currencies'>>) =>
-    request<User>('/users/me', { method: 'PATCH', body: JSON.stringify(payload) }),
+  updateProfile: (
+    payload: Partial<Pick<User, 'name' | 'base_currency' | 'preferred_currencies'>>,
+  ) =>
+    request<User>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   dashboardSummary: (month?: string) =>
     request<DashboardSummary>(`/dashboard/summary${month ? `?month=${month}` : ''}`),
   categoryAnalytics: (month?: string) =>
@@ -112,17 +168,14 @@ export const api = {
   trendAnalytics: (months = 6) =>
     request<TrendPoint[]>(`/analytics/trends?months=${months}`),
   spendingForecast: (months = 6) =>
-    request<{ method: string; lookback_months: number; months_used: string[]; predicted_expense: string; note: string }>(`/analytics/forecast?months=${months}`),
+    request<SpendingForecast>(`/analytics/forecast?months=${months}`),
   askAssistant: (question: string) =>
     request<{ answer: string; model: string }>('/assistant/ask', {
       method: 'POST',
       body: JSON.stringify({ question }),
     }),
   downloadTransactionReport: async () => {
-    const response = await fetch(`${API_BASE_URL}/reports/transactions.csv`, {
-      headers: { Authorization: `Bearer ${localStorage.getItem('paisawise_token') ?? ''}` },
-    })
-    if (!response.ok) throw new Error('Could not download the transaction report')
+    const response = await fetchWithAuth('/reports/transactions.csv')
     const file = await response.blob()
     const url = URL.createObjectURL(file)
     const link = document.createElement('a')
@@ -139,10 +192,21 @@ export const api = {
     request<Budget>(`/budgets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteBudget: (id: string) => request<void>(`/budgets/${id}`, { method: 'DELETE' }),
   goals: () => request<SavingGoal[]>('/goals'),
-  createGoal: (payload: { name: string; target_amount: string; saved_amount: string; target_date: string | null }) =>
-    request<SavingGoal>('/goals', { method: 'POST', body: JSON.stringify(payload) }),
-  updateGoal: (id: string, payload: Partial<{ name: string; target_amount: string; saved_amount: string; target_date: string | null }>) =>
-    request<SavingGoal>(`/goals/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  createGoal: (payload: {
+    name: string
+    target_amount: string
+    saved_amount: string
+    target_date: string | null
+  }) => request<SavingGoal>('/goals', { method: 'POST', body: JSON.stringify(payload) }),
+  updateGoal: (
+    id: string,
+    payload: Partial<{
+      name: string
+      target_amount: string
+      saved_amount: string
+      target_date: string | null
+    }>,
+  ) => request<SavingGoal>(`/goals/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteGoal: (id: string) => request<void>(`/goals/${id}`, { method: 'DELETE' }),
   transactions: (params: { type?: string; category?: string; search?: string } = {}) => {
     const query = new URLSearchParams(
@@ -154,28 +218,29 @@ export const api = {
     type: 'income' | 'expense'
     description: string
     amount: string
-    currency: 'PKR' | 'USD'
+    currency: Currency
     category: string
     transaction_date: string
-  }) => request<Transaction>('/transactions', { method: 'POST', body: JSON.stringify(payload) }),
+  }) =>
+    request<Transaction>('/transactions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   updateTransaction: (
     id: string,
     payload: Partial<{
       type: 'income' | 'expense'
       description: string
       amount: string
-      currency: 'PKR' | 'USD'
+      currency: Currency
       category: string
       transaction_date: string
     }>,
-  ) => request<Transaction>(`/transactions/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
-  deleteTransaction: (id: string) =>
-    fetch(`${API_BASE_URL}/transactions/${id}`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem('paisawise_token') ?? ''}`,
-      },
-    }).then((response) => {
-      if (!response.ok) throw new Error('Could not delete transaction')
+  ) =>
+    request<Transaction>(`/transactions/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
+  deleteTransaction: (id: string) =>
+    request<void>(`/transactions/${id}`, { method: 'DELETE' }),
 }

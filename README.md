@@ -1,6 +1,6 @@
 # PaisaWise
 
-A personal finance management platform with a React dashboard, FastAPI backend foundation, and planned ML/LLM financial insights.
+A personal finance management platform with a React dashboard, FastAPI backend, MongoDB storage, spending forecasts, and an OpenAI-compatible AI financial assistant.
 
 ## Run the frontend
 
@@ -12,11 +12,13 @@ npm run dev
 
 ## Run the backend
 
+Requires Python 3.12+ and Docker (for MongoDB):
+
 ```powershell
 cd backend
-py -3.14 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 cd ..
 docker compose up -d --wait mongodb
@@ -44,7 +46,6 @@ Use either `SMTP_USE_STARTTLS=true` (commonly port 587) or `SMTP_USE_SSL=true`
 is unavailable; the signup flow will clearly report that the welcome email
 could not be sent. For local testing, use a local SMTP catcher such as Mailpit.
 
-
 ## AI assistant setup
 
 The AI assistant uses an OpenAI-compatible chat-completions endpoint. Ollama can run locally:
@@ -71,13 +72,21 @@ For a hosted OpenAI-compatible provider, set its chat-completions base URL, mode
 - Set `CORS_ALLOWED_ORIGINS` to a comma-separated list of trusted frontend origins.
 - `USD_TO_PKR_RATE` is a configurable conversion rate used when recording transactions. Its default remains 280 for backward compatibility; update it deliberately. It is not a live market quote.
 - The authenticated AI endpoint is `POST /api/v1/assistant/ask`.
-- The baseline spending forecast is `GET /api/v1/analytics/forecast`. It uses a simple moving average, not a trained ML model.
+- The spending forecast endpoint is `GET /api/v1/analytics/forecast`. It fits a least-squares linear regression once at least four completed months of expense history exist, and falls back to a simple moving average for shorter histories.
 - Download a user's transaction history from `GET /api/v1/reports/transactions.csv`.
 
-## Backend tests
+## Checks and tests
 
-From the `backend` directory:
+From `backend`:
 
-```bash
+```powershell
+ruff check app tests
 pytest
+```
+
+From `frontend`:
+
+```powershell
+npm run lint
+npm run build
 ```

@@ -3,8 +3,11 @@ from decimal import Decimal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 _DEVELOPMENT_JWT_SECRET = "paisawise-development-secret-change-in-production-2026-7f4d8c"
+_INSECURE_JWT_SECRETS = {
+    _DEVELOPMENT_JWT_SECRET,
+    "replace-with-a-secure-random-secret",
+}
 
 
 class Settings(BaseSettings):
@@ -15,9 +18,8 @@ class Settings(BaseSettings):
     allow_in_memory_fallback: bool = False
     jwt_secret_key: str = _DEVELOPMENT_JWT_SECRET
     access_token_expire_minutes: int = 30
-    frontend_origin: str = "http://localhost:5173"
     cors_allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
-    usd_to_pkr_rate: Decimal = Decimal("280")
+    usd_to_pkr_rate: Decimal = Decimal(280)
     ai_base_url: str = "http://localhost:11434/v1"
     ai_model: str = "qwen2.5:3b"
     ai_api_key: str | None = None
@@ -34,14 +36,21 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
+    def is_production(self) -> bool:
+        return self.environment.lower() in {"production", "prod"}
+
+    @property
     def allowed_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()]
 
     @model_validator(mode="after")
     def validate_runtime_configuration(self):
-        if self.environment.lower() in {"production", "prod"}:
-            if self.jwt_secret_key == _DEVELOPMENT_JWT_SECRET or len(self.jwt_secret_key) < 32:
-                raise ValueError("JWT_SECRET_KEY must be a unique secret of at least 32 characters in production")
+        if self.is_production and (
+            self.jwt_secret_key in _INSECURE_JWT_SECRETS or len(self.jwt_secret_key) < 32
+        ):
+            raise ValueError(
+                "JWT_SECRET_KEY must be a unique secret of at least 32 characters in production"
+            )
         if self.usd_to_pkr_rate <= 0:
             raise ValueError("USD_TO_PKR_RATE must be greater than zero")
         if self.ai_timeout_seconds <= 0:

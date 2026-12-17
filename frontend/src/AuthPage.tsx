@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ShieldCheck, Sparkles, WalletCards } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { api, type User } from './lib/api'
+import { api, type Currency, type User } from './lib/api'
+import { ChartColumnMark } from './components/BrandIcons'
 
 type AuthPageProps = {
   mode: 'login' | 'signup'
@@ -13,7 +14,7 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [currency, setCurrency] = useState<'PKR' | 'USD'>('PKR')
+  const [currency, setCurrency] = useState<Currency>('PKR')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const isSignup = mode === 'signup'
@@ -53,28 +54,61 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
     <main className="auth-page">
       <section className="auth-showcase">
         <button className="auth-brand" onClick={() => navigate('/')}>
-          <span className="auth-brand-mark"><ChartColumnMark /></span>
+          <span className="auth-brand-mark">
+            <ChartColumnMark />
+          </span>
           PaisaWise
         </button>
 
         <div className="showcase-content">
-          <span className="showcase-kicker"><Sparkles size={14} /> YOUR MONEY, WITH A PLAN</span>
-          <h1>Small steps today.<br /><span>More freedom tomorrow.</span></h1>
-          <p>Bring your spending, budgets, and savings goals together in one calm, clear space.</p>
+          <span className="showcase-kicker">
+            <Sparkles size={14} /> YOUR MONEY, WITH A PLAN
+          </span>
+          <h1>
+            Small steps today.
+            <br />
+            <span>More freedom tomorrow.</span>
+          </h1>
+          <p>
+            Bring your spending, budgets, and savings goals together in one calm, clear space.
+          </p>
 
           <div className="showcase-card">
-            <div className="showcase-card-heading"><span><WalletCards size={17} /></span><div><strong>Your financial picture</strong><small>A little more clarity, every day</small></div></div>
+            <div className="showcase-card-heading">
+              <span>
+                <WalletCards size={17} />
+              </span>
+              <div>
+                <strong>Your financial picture</strong>
+                <small>A little more clarity, every day</small>
+              </div>
+            </div>
             <div className="showcase-graph" aria-hidden="true">
-              <i /><i /><i /><i /><i /><i /><i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
               <svg viewBox="0 0 360 92" preserveAspectRatio="none">
                 <path d="M2 76c26-3 31-31 60-27s34 28 62 12 27-32 58-19 34 31 58 16 32-35 60-21 34 14 58-24" />
               </svg>
             </div>
-            <div className="showcase-card-footer"><span><Check size={13} /> Spending overview</span><span><Check size={13} /> Saving goals</span></div>
+            <div className="showcase-card-footer">
+              <span>
+                <Check size={13} /> Spending overview
+              </span>
+              <span>
+                <Check size={13} /> Saving goals
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="showcase-footnote"><ShieldCheck size={14} /> Your finances stay yours. You control your account and data.</div>
+        <div className="showcase-footnote">
+          <ShieldCheck size={14} /> Your finances stay yours. You control your account and data.
+        </div>
         <div className="showcase-orb orb-one" />
         <div className="showcase-orb orb-two" />
       </section>
@@ -96,31 +130,65 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
             {isSignup && (
               <label>
                 Full name
-                <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" minLength={2} maxLength={100} required />
+                <input
+                  autoComplete="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Your name"
+                  minLength={2}
+                  maxLength={100}
+                  required
+                />
               </label>
             )}
             <label>
               Email address
-              <input autoComplete="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
+              <input
+                autoComplete="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                required
+              />
             </label>
             <label>
               Password
-              <input autoComplete={isSignup ? 'new-password' : 'current-password'} type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup ? 'At least 8 characters' : 'Enter your password'} minLength={isSignup ? 8 : undefined} required />
+              <input
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder={isSignup ? 'At least 8 characters' : 'Enter your password'}
+                minLength={isSignup ? 8 : undefined}
+                required
+              />
             </label>
             {isSignup && (
               <label>
                 Preferred currency
-                <select value={currency} onChange={(event) => setCurrency(event.target.value as 'PKR' | 'USD')}>
+                <select
+                  value={currency}
+                  onChange={(event) => setCurrency(event.target.value as Currency)}
+                >
                   <option value="PKR">PKR — Pakistani Rupee</option>
                   <option value="USD">USD — US Dollar</option>
                 </select>
               </label>
             )}
-            {error && <p className="auth-page-error" role="alert">{error}</p>}
+            {error && (
+              <p className="auth-page-error" role="alert">
+                {error}
+              </p>
+            )}
             <button className="auth-submit" type="submit" disabled={isSubmitting}>
               {isSubmitting
-                ? (isSignup ? 'Creating account...' : 'Signing in...')
-                : (isSignup ? 'Create account' : 'Sign in')}
+                ? isSignup
+                  ? 'Creating account...'
+                  : 'Signing in...'
+                : isSignup
+                  ? 'Create account'
+                  : 'Sign in'}
               {!isSubmitting && <ArrowRight size={16} />}
             </button>
           </form>
@@ -135,15 +203,6 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
         <p className="auth-legal">By continuing, you agree to use PaisaWise responsibly.</p>
       </section>
     </main>
-  )
-}
-
-function ChartColumnMark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 28 28" className="brand-chart">
-      <path d="M3 23h22M6 19v-5m6 5V9m6 10v-8m5-5v13M5 11l7-5 5 3 7-6" />
-      <path d="M19 3h5v5" />
-    </svg>
   )
 }
 

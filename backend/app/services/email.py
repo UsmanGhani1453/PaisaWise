@@ -14,13 +14,25 @@ class WelcomeEmailError(Exception):
     pass
 
 
-def _send_welcome_email(recipient: str, name: str) -> None:
+def validate_smtp_configuration() -> None:
     if not settings.smtp_host:
         raise WelcomeEmailError("SMTP is not configured")
     if settings.smtp_use_ssl and settings.smtp_use_starttls:
         raise WelcomeEmailError("Choose either SMTP SSL or STARTTLS, not both")
     if bool(settings.smtp_username) != bool(settings.smtp_password):
         raise WelcomeEmailError("SMTP username and password must both be configured")
+
+
+def is_smtp_configured() -> bool:
+    try:
+        validate_smtp_configuration()
+    except WelcomeEmailError:
+        return False
+    return True
+
+
+def _send_welcome_email(recipient: str, name: str) -> None:
+    validate_smtp_configuration()
 
     message = EmailMessage()
     message["Subject"] = "Welcome to PaisaWise"

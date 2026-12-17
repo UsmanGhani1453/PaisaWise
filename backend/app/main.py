@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1.auth import router as auth_router, users_router
-from app.api.v1.transactions import router as transactions_router
-from app.api.v1.analytics import router as dashboard_router, analytics_router
-from app.api.v1.planning import budgets_router, goals_router
+from app.api.v1.analytics import analytics_router
+from app.api.v1.analytics import router as dashboard_router
 from app.api.v1.assistant import router as assistant_router
+from app.api.v1.auth import router as auth_router
+from app.api.v1.auth import users_router
+from app.api.v1.planning import budgets_router, goals_router
 from app.api.v1.reports import router as reports_router
+from app.api.v1.transactions import router as transactions_router
 from app.core.config import settings
 from app.db.mongodb import close_database, connect_database
 

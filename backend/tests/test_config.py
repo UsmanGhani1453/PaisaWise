@@ -9,6 +9,14 @@ def test_production_rejects_the_development_jwt_secret():
         Settings(environment="production")
 
 
+def test_production_rejects_the_example_placeholder_secret():
+    with pytest.raises(ValidationError):
+        Settings(
+            environment="production",
+            jwt_secret_key="replace-with-a-secure-random-secret",
+        )
+
+
 def test_production_accepts_a_unique_long_jwt_secret():
     settings = Settings(
         environment="production",

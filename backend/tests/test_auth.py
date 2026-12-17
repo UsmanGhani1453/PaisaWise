@@ -152,3 +152,29 @@ def test_base_currency_cannot_change_after_transactions_exist():
     )
     assert response.status_code == 409
     assert client.get("/api/v1/users/me", headers=headers).json()["base_currency"] == "PKR"
+
+
+def test_base_currency_cannot_change_after_budgets_or_goals_exist():
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "name": "Budget Currency User",
+            "email": "budget-currency@example.com",
+            "password": "strong-password",
+            "base_currency": "PKR",
+        },
+    )
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "budget-currency@example.com", "password": "strong-password"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    budget = client.post(
+        "/api/v1/budgets",
+        headers=headers,
+        json={"month": "2026-11", "category": "Groceries", "limit_amount": "5000"},
+    )
+    assert budget.status_code == 201
+    assert client.patch(
+        "/api/v1/users/me", headers=headers, json={"base_currency": "USD"}
+    ).status_code == 409

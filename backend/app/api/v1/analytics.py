@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 
-from app.api.v1.auth import get_current_user
+from app.api.v1.auth import CurrentUser
 from app.repositories.transactions import list_transactions
+from app.schemas.common import MONTH_PATTERN
 from app.services.analytics import (
     calculate_category_breakdown,
     calculate_monthly_trends,
@@ -15,8 +16,8 @@ analytics_router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
 @router.get("/summary")
 async def dashboard_summary(
-    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
-    current_user: dict = Depends(get_current_user),
+    current_user: CurrentUser,
+    month: str | None = Query(default=None, pattern=MONTH_PATTERN),
 ):
     transactions = await list_transactions(current_user["id"])
     return calculate_summary(transactions, current_user["base_currency"], month)
@@ -24,8 +25,8 @@ async def dashboard_summary(
 
 @analytics_router.get("/categories")
 async def category_analytics(
-    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
-    current_user: dict = Depends(get_current_user),
+    current_user: CurrentUser,
+    month: str | None = Query(default=None, pattern=MONTH_PATTERN),
 ):
     transactions = await list_transactions(current_user["id"])
     return calculate_category_breakdown(transactions, month)
@@ -33,8 +34,8 @@ async def category_analytics(
 
 @analytics_router.get("/trends")
 async def trend_analytics(
+    current_user: CurrentUser,
     months: int = Query(default=6, ge=1, le=24),
-    current_user: dict = Depends(get_current_user),
 ):
     transactions = await list_transactions(current_user["id"])
     return calculate_monthly_trends(transactions, months)
@@ -42,8 +43,8 @@ async def trend_analytics(
 
 @analytics_router.get("/forecast")
 async def spending_forecast(
+    current_user: CurrentUser,
     months: int = Query(default=6, ge=2, le=12),
-    current_user: dict = Depends(get_current_user),
 ):
     transactions = await list_transactions(current_user["id"])
     return forecast_monthly_spending(transactions, months)

@@ -2,10 +2,12 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TransactionCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     type: Literal["income", "expense"]
     description: str = Field(min_length=1, max_length=200)
     amount: Decimal = Field(gt=0, decimal_places=2)
@@ -15,6 +17,8 @@ class TransactionCreate(BaseModel):
 
 
 class TransactionUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     type: Literal["income", "expense"] | None = None
     description: str | None = Field(default=None, min_length=1, max_length=200)
     amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)

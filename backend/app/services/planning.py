@@ -1,4 +1,4 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 
 def budget_status(
@@ -14,20 +14,20 @@ def budget_status(
             and str(item["transaction_date"]).startswith(budget["month"])
             and item["base_currency"] == budget["currency"]
         ),
-        Decimal("0"),
+        Decimal(0),
     ).quantize(Decimal("0.01"))
     limit = Decimal(budget["limit_amount"])
     remaining = limit - spent
     percentage = (
-        (spent / limit * Decimal("100")).quantize(
+        (spent / limit * Decimal(100)).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         if limit
-        else Decimal("0")
+        else Decimal(0)
     )
     if spent >= limit:
         alert_status = "exceeded"
-    elif percentage >= Decimal("80"):
+    elif percentage >= Decimal(80):
         alert_status = "approaching"
     else:
         alert_status = "on_track"
@@ -48,10 +48,10 @@ def budget_status(
 def goal_progress(goal: dict) -> dict:
     target = Decimal(goal["target_amount"])
     saved = Decimal(goal["saved_amount"])
-    remaining = max(target - saved, Decimal("0"))
+    remaining = max(target - saved, Decimal(0))
     percentage = min(
-        saved / target * Decimal("100"),
-        Decimal("100"),
+        saved / target * Decimal(100),
+        Decimal(100),
     ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return {
         "id": str(goal["_id"]),

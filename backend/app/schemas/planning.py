@@ -1,16 +1,22 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.common import MONTH_PATTERN
 
 
 class BudgetCreate(BaseModel):
-    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    month: str = Field(pattern=MONTH_PATTERN)
     category: str = Field(min_length=1, max_length=100)
     limit_amount: Decimal = Field(gt=0, decimal_places=2)
 
 
 class BudgetUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     category: str | None = Field(default=None, min_length=1, max_length=100)
     limit_amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)
 
@@ -28,13 +34,17 @@ class BudgetResponse(BaseModel):
 
 
 class GoalCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(min_length=1, max_length=100)
     target_amount: Decimal = Field(gt=0, decimal_places=2)
-    saved_amount: Decimal = Field(default=Decimal("0"), ge=0, decimal_places=2)
+    saved_amount: Decimal = Field(default=Decimal(0), ge=0, decimal_places=2)
     target_date: date | None = None
 
 
 class GoalUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str | None = Field(default=None, min_length=1, max_length=100)
     target_amount: Decimal | None = Field(default=None, gt=0, decimal_places=2)
     saved_amount: Decimal | None = Field(default=None, ge=0, decimal_places=2)

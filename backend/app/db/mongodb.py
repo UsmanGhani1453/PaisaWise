@@ -34,6 +34,7 @@ async def connect_database() -> None:
         return
 
     await database.users.create_index("email", unique=True)
+    await database.transactions.create_index([("user_id", 1), ("transaction_date", -1)])
     await database.budgets.create_index(
         [("user_id", 1), ("month", 1), ("category_key", 1)],
         unique=True,

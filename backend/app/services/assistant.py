@@ -1,3 +1,5 @@
+﻿import json
+
 import httpx
 
 from app.core.config import settings
@@ -30,7 +32,7 @@ async def generate_financial_answer(question: str, financial_context: dict) -> s
             {
                 "role": "user",
                 "content": (
-                    f"Financial context (JSON data): {financial_context}\n\n"
+                    f"Financial context (JSON data): {json.dumps(financial_context, default=str, ensure_ascii=False)}\n\n"
                     f"User question: {question}"
                 ),
             },

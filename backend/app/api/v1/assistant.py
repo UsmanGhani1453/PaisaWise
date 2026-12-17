@@ -1,8 +1,8 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
-from app.api.v1.auth import get_current_user
+from app.api.v1.auth import CurrentUser
 from app.core.config import settings
 from app.repositories.planning import list_budgets, list_goals
 from app.repositories.transactions import list_transactions
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/assistant", tags=["AI Assistant"])
 @router.post("/ask")
 async def ask_financial_assistant(
     payload: AssistantQuestion,
-    current_user: dict = Depends(get_current_user),
+    current_user: CurrentUser,
 ):
     transactions = await list_transactions(current_user["id"])
     current_month = date.today().strftime("%Y-%m")
