@@ -24,6 +24,10 @@ type AnalyticsSectionProps = {
   onMonthChange: (month: string) => void
 }
 
+// The API sends amounts as strings, but the pie chart only draws numbers.
+// Defined here so the chart gets the same function on every render.
+const getCategoryAmount = (item: CategoryBreakdown) => Number(item.amount)
+
 export default function AnalyticsSection({
   categories,
   trends,
@@ -70,7 +74,7 @@ export default function AnalyticsSection({
                 <RechartsPieChart>
                   <Pie
                     data={categories}
-                    dataKey="amount"
+                    dataKey={getCategoryAmount}
                     nameKey="category"
                     innerRadius="62%"
                     outerRadius="88%"
@@ -84,7 +88,10 @@ export default function AnalyticsSection({
                       />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => formatCurrency(Number(value), baseCurrency)} />
+                  <Tooltip
+                    formatter={(value) => formatCurrency(Number(value), baseCurrency)}
+                    wrapperStyle={{ zIndex: 1 }}
+                  />
                 </RechartsPieChart>
               </ResponsiveContainer>
               <div className="donut-center">

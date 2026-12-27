@@ -26,6 +26,8 @@ import {
   X,
   Zap,
 } from 'lucide-react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import {
@@ -49,6 +51,7 @@ import {
   getUserInitials,
 } from './lib/constants'
 import AuthPage from './AuthPage'
+import { AnimatedNumber, ProgressFill } from './components/Animated'
 import { AssistantPanel, type AssistantMessage } from './components/AssistantPanel'
 import {
   ChartColumnMark,
@@ -69,6 +72,19 @@ const navItems = [
   { label: 'AI Assistant', icon: Sparkles, target: 'assistant' },
   { label: 'Reports', icon: FileText, target: 'reports' },
 ]
+
+const statCardMotion = (index: number) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.4, delay: index * 0.07 } },
+  whileHover: { y: -3, transition: { duration: 0.15 } },
+})
+
+const revealOnScroll = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.1 },
+  transition: { duration: 0.45 },
+}
 
 function App() {
   const navigate = useNavigate()
@@ -102,6 +118,9 @@ function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [settingsError, setSettingsError] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
+  const [transactionListRef] = useAutoAnimate<HTMLDivElement>()
+  const [goalListRef] = useAutoAnimate<HTMLDivElement>()
+  const [budgetListRef] = useAutoAnimate<HTMLDivElement>()
 
   const displayMonth = formatMonthLabel(selectedMonth)
   const baseCurrency: Currency = summary?.base_currency ?? currentUser?.base_currency ?? 'PKR'
@@ -447,6 +466,7 @@ function App() {
 
   const firstName = currentUser?.name.trim().split(/\s+/)[0]
   const greeting = firstName ? `${getTimeGreeting()}, ${firstName}!` : `${getTimeGreeting()}!`
+  const formatBaseCurrency = (value: number) => formatCurrency(value, baseCurrency)
   const hasAnyRecords = transactions.length > 0 || budgets.length > 0 || goals.length > 0
 
   return (
@@ -640,45 +660,51 @@ function App() {
               </section>
 
               <section className="stat-grid" aria-label="Financial summary">
-                <article className="stat-card income-card">
+                <motion.article className="stat-card income-card" {...statCardMotion(0)}>
                   <div className="stat-heading">
                     <span>Total income</span>
                     <span className="card-icon mint">
                       <WalletCards size={18} />
                     </span>
                   </div>
-                  <strong>{formatCurrency(summary?.income ?? 0, baseCurrency)}</strong>
+                  <strong>
+                    <AnimatedNumber value={Number(summary?.income ?? 0)} format={formatBaseCurrency} />
+                  </strong>
                   <div className="trend positive">
                     <ArrowUpRight size={14} /> {displayMonth}
                   </div>
                   <MiniSparkline color="#12b890" />
-                </article>
-                <article className="stat-card expense-card">
+                </motion.article>
+                <motion.article className="stat-card expense-card" {...statCardMotion(1)}>
                   <div className="stat-heading">
                     <span>Total expenses</span>
                     <span className="card-icon rose">
                       <ShoppingCart size={18} />
                     </span>
                   </div>
-                  <strong>{formatCurrency(summary?.expenses ?? 0, baseCurrency)}</strong>
+                  <strong>
+                    <AnimatedNumber value={Number(summary?.expenses ?? 0)} format={formatBaseCurrency} />
+                  </strong>
                   <div className="trend expense-trend">
                     <ArrowDownRight size={14} /> {displayMonth}
                   </div>
                   <MiniSparkline color="#ff7192" />
-                </article>
-                <article className="stat-card savings-card">
+                </motion.article>
+                <motion.article className="stat-card savings-card" {...statCardMotion(2)}>
                   <div className="stat-heading">
                     <span>Savings</span>
                     <span className="card-icon lilac">
                       <Target size={18} />
                     </span>
                   </div>
-                  <strong>{formatCurrency(summary?.savings ?? 0, baseCurrency)}</strong>
+                  <strong>
+                    <AnimatedNumber value={Number(summary?.savings ?? 0)} format={formatBaseCurrency} />
+                  </strong>
                   <div className="trend positive">
                     <ArrowUpRight size={14} /> {displayMonth}
                   </div>
                   <MiniSparkline color="#9b6cff" />
-                </article>
+                </motion.article>
               </section>
 
               <Suspense
@@ -705,9 +731,10 @@ function App() {
               </Suspense>
 
               <section className="bottom-grid">
-                <article
+                <motion.article
                   className={`panel transactions-panel ${showAllTransactions ? 'show-all-transactions' : ''}`}
                   id="transactions"
+                  {...revealOnScroll}
                 >
                   <div className="panel-heading">
                     <div>
@@ -724,7 +751,7 @@ function App() {
                       {showAllTransactions ? 'Show fewer' : 'View all'} <ArrowRight size={13} />
                     </button>
                   </div>
-                  <div className="transaction-table">
+                  <div className="transaction-table" ref={transactionListRef}>
                     {visibleTransactions.length === 0 ? (
                       <p className="empty-planner">
                         {searchQuery
@@ -776,9 +803,9 @@ function App() {
                         ))
                     )}
                   </div>
-                </article>
+                </motion.article>
 
-                <article className="panel goals-panel" id="goals">
+                <motion.article className="panel goals-panel" id="goals" {...revealOnScroll}>
                   <div className="panel-heading">
                     <div>
                       <h2>
@@ -792,56 +819,58 @@ function App() {
                       <Plus size={14} /> Add goal
                     </button>
                   </div>
-                  {goals.length === 0 ? (
-                    <p className="empty-planner">Create a goal to start tracking your savings.</p>
-                  ) : (
-                    goals.map((goal) => (
-                      <div className="goal" key={goal.id}>
-                        <div className="goal-top">
-                          <div className="goal-icon purple">
-                            <Target size={17} />
-                          </div>
-                          <div className="goal-copy">
-                            <strong>{goal.name}</strong>
-                            <span>
-                              {formatCurrency(goal.saved_amount, goal.currency)} /{' '}
-                              {formatCurrency(goal.target_amount, goal.currency)}
+                  <div ref={goalListRef}>
+                    {goals.length === 0 ? (
+                      <p className="empty-planner">Create a goal to start tracking your savings.</p>
+                    ) : (
+                      goals.map((goal) => (
+                        <div className="goal" key={goal.id}>
+                          <div className="goal-top">
+                            <div className="goal-icon purple">
+                              <Target size={17} />
+                            </div>
+                            <div className="goal-copy">
+                              <strong>{goal.name}</strong>
+                              <span>
+                                {formatCurrency(goal.saved_amount, goal.currency)} /{' '}
+                                {formatCurrency(goal.target_amount, goal.currency)}
+                              </span>
+                            </div>
+                            <span className="goal-percent">
+                              {Math.round(Number(goal.percent_complete))}%
                             </span>
+                            <div className="planner-item-actions">
+                              <button
+                                className="row-action"
+                                aria-label={`Edit ${goal.name} goal`}
+                                onClick={() => openPlanner('goal', null, goal)}
+                              >
+                                <Pencil size={13} />
+                              </button>
+                              <button
+                                className="row-action"
+                                aria-label={`Delete ${goal.name} goal`}
+                                onClick={() => removeGoal(goal)}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
                           </div>
-                          <span className="goal-percent">
-                            {Math.round(Number(goal.percent_complete))}%
-                          </span>
-                          <div className="planner-item-actions">
-                            <button
-                              className="row-action"
-                              aria-label={`Edit ${goal.name} goal`}
-                              onClick={() => openPlanner('goal', null, goal)}
-                            >
-                              <Pencil size={13} />
-                            </button>
-                            <button
-                              className="row-action"
-                              aria-label={`Delete ${goal.name} goal`}
-                              onClick={() => removeGoal(goal)}
-                            >
-                              <Trash2 size={13} />
-                            </button>
+                          <div className="progress purple-progress">
+                            <ProgressFill percent={Number(goal.percent_complete)} />
                           </div>
+                          {goal.target_date && (
+                            <small className="goal-date">
+                              Target {formatTransactionDate(goal.target_date)}
+                            </small>
+                          )}
                         </div>
-                        <div className="progress purple-progress">
-                          <span style={{ width: `${goal.percent_complete}%` }} />
-                        </div>
-                        {goal.target_date && (
-                          <small className="goal-date">
-                            Target {formatTransactionDate(goal.target_date)}
-                          </small>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </article>
+                      ))
+                    )}
+                  </div>
+                </motion.article>
 
-                <article className="panel quick-actions" id="reports">
+                <motion.article className="panel quick-actions" id="reports" {...revealOnScroll}>
                   <div className="panel-heading">
                     <h2>
                       <Zap size={17} /> Quick actions &amp; reports
@@ -862,7 +891,7 @@ function App() {
                   <button onClick={handleExportCsv}>
                     <FileText size={17} /> Download CSV report
                   </button>
-                </article>
+                </motion.article>
               </section>
 
               {spendingForecast && spendingForecast.lookback_months > 0 && (
@@ -885,7 +914,7 @@ function App() {
                 </section>
               )}
 
-              <section className="panel budget-panel" id="budgets">
+              <motion.section className="panel budget-panel" id="budgets" {...revealOnScroll}>
                 <div className="panel-heading">
                   <div>
                     <h2>
@@ -910,7 +939,7 @@ function App() {
                 {budgets.length === 0 ? (
                   <p className="empty-planner">No budgets set for {displayMonth} yet.</p>
                 ) : (
-                  <div className="budgets-grid">
+                  <div className="budgets-grid" ref={budgetListRef}>
                     {budgets
                       .slice(0, showAllBudgets ? budgets.length : 4)
                       .map((budget) => (
@@ -948,9 +977,9 @@ function App() {
                             </div>
                           </div>
                           <div className="progress">
-                            <span
+                            <ProgressFill
                               className={budget.alert_status === 'exceeded' ? 'over-budget' : ''}
-                              style={{ width: `${Math.min(Number(budget.percent_used), 100)}%` }}
+                              percent={Number(budget.percent_used)}
                             />
                           </div>
                           <small className="remaining-label">
@@ -961,7 +990,7 @@ function App() {
                   </div>
                 )}
                 {plannerError && <p className="planner-error">{plannerError}</p>}
-              </section>
+              </motion.section>
             </div>
 
             <AssistantPanel
@@ -976,39 +1005,44 @@ function App() {
         </div>
       </main>
 
-      {plannerDialog && (
-        <PlannerModal
-          mode={plannerDialog}
-          editingBudget={editingBudget}
-          editingGoal={editingGoal}
-          currentMonth={selectedMonth}
-          baseCurrency={baseCurrency}
-          error={plannerError}
-          onClose={closePlanner}
-          onSubmit={savePlannerRecord}
-        />
-      )}
+      <AnimatePresence>
+        {plannerDialog && (
+          <PlannerModal
+            key="planner"
+            mode={plannerDialog}
+            editingBudget={editingBudget}
+            editingGoal={editingGoal}
+            currentMonth={selectedMonth}
+            baseCurrency={baseCurrency}
+            error={plannerError}
+            onClose={closePlanner}
+            onSubmit={savePlannerRecord}
+          />
+        )}
 
-      {showModal && (
-        <TransactionModal
-          editingTransaction={editingTransaction}
-          defaultCurrency={baseCurrency}
-          today={today}
-          error={transactionError}
-          onClose={closeTransactionDialog}
-          onSave={saveTransaction}
-        />
-      )}
+        {showModal && (
+          <TransactionModal
+            key="transaction"
+            editingTransaction={editingTransaction}
+            defaultCurrency={baseCurrency}
+            today={today}
+            error={transactionError}
+            onClose={closeTransactionDialog}
+            onSave={saveTransaction}
+          />
+        )}
 
-      {showSettings && currentUser && (
-        <ProfileSettingsModal
-          user={currentUser}
-          hasRecords={hasAnyRecords}
-          error={settingsError}
-          onClose={() => setShowSettings(false)}
-          onSave={handleSaveSettings}
-        />
-      )}
+        {showSettings && currentUser && (
+          <ProfileSettingsModal
+            key="settings"
+            user={currentUser}
+            hasRecords={hasAnyRecords}
+            error={settingsError}
+            onClose={() => setShowSettings(false)}
+            onSave={handleSaveSettings}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

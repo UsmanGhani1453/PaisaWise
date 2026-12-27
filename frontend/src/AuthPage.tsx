@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ShieldCheck, Sparkles, WalletCards } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import { api, type Currency, type User } from './lib/api'
 import { ChartColumnMark } from './components/BrandIcons'
@@ -73,7 +74,12 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
             Bring your spending, budgets, and savings goals together in one calm, clear space.
           </p>
 
-          <div className="showcase-card">
+          <motion.div
+            className="showcase-card"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          >
             <div className="showcase-card-heading">
               <span>
                 <WalletCards size={17} />
@@ -92,7 +98,12 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
               <i />
               <i />
               <svg viewBox="0 0 360 92" preserveAspectRatio="none">
-                <path d="M2 76c26-3 31-31 60-27s34 28 62 12 27-32 58-19 34 31 58 16 32-35 60-21 34 14 58-24" />
+                <motion.path
+                  d="M2 76c26-3 31-31 60-27s34 28 62 12 27-32 58-19 34 31 58 16 32-35 60-21 34 14 58-24"
+                  initial={{ clipPath: 'inset(-10% 100% -10% 0%)' }}
+                  animate={{ clipPath: 'inset(-10% 0% -10% 0%)' }}
+                  transition={{ duration: 0.8, delay: 0.3, ease: 'easeInOut' }}
+                />
               </svg>
             </div>
             <div className="showcase-card-footer">
@@ -103,7 +114,7 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
                 <Check size={13} /> Saving goals
               </span>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         <div className="showcase-footnote">

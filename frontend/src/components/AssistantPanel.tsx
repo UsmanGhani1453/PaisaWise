@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Send, Sparkles } from 'lucide-react'
+import { motion } from 'motion/react'
 import type { CategoryBreakdown } from '../lib/api'
 
 export type AssistantMessage = {
@@ -86,14 +87,17 @@ export function AssistantPanel({
         {messages.length > 0 && (
           <div className="assistant-thread" aria-live="polite">
             {messages.map((item, index) => (
-              <div
+              <motion.div
                 key={`${item.role}-${index}`}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.25 }}
                 className={
                   item.role === 'user' ? 'assistant-user-message' : 'assistant-reply-message'
                 }
               >
                 {item.text}
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
