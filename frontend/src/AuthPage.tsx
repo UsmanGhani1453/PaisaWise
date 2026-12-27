@@ -33,8 +33,8 @@ function AuthPage({ mode, onAuthenticated }: AuthPageProps) {
           password,
           base_currency: currency,
         })
-        notice = registration.welcome_email_sent
-          ? `Your account is ready. A welcome email was sent to ${registration.email}.`
+        notice = registration.welcome_email_queued
+          ? `Your account is ready. A welcome email is on its way to ${registration.email}.`
           : 'Your account is ready, but the welcome email could not be sent. Please check the email service configuration.'
       }
 

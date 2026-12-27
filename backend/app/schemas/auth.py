@@ -35,7 +35,6 @@ class UserResponse(BaseModel):
 
 class RegistrationResponse(UserResponse):
     welcome_email_queued: bool
-    welcome_email_sent: bool
 
 
 class ProfileUpdateRequest(BaseModel):

@@ -124,7 +124,6 @@ async def register(payload: RegisterRequest, background_tasks: BackgroundTasks) 
     return {
         **user,
         "welcome_email_queued": should_queue,
-        "welcome_email_sent": should_queue,
     }
 
 

@@ -13,7 +13,7 @@ export type User = {
 }
 
 export type RegistrationResponse = User & {
-  welcome_email_sent: boolean
+  welcome_email_queued: boolean
 }
 
 export type Transaction = {

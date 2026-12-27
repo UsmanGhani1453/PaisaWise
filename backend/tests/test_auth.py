@@ -24,7 +24,7 @@ def test_register_login_profile_and_profile_update():
     user = registration.json()
     assert user["email"] == "test@example.com"
     assert user["base_currency"] == "PKR"
-    assert user["welcome_email_sent"] is False
+    assert user["welcome_email_queued"] is False
 
     login = client.post(
         "/api/v1/auth/login",
@@ -79,12 +79,13 @@ def test_registration_sends_welcome_email(monkeypatch: pytest.MonkeyPatch):
     )
 
     assert response.status_code == 201
-    assert response.json()["welcome_email_sent"] is True
+    assert response.json()["welcome_email_queued"] is True
     send_email.assert_awaited_once_with("welcome@example.com", "Welcome User")
 
 
-def test_registration_reports_welcome_email_delivery_failure(
+def test_registration_succeeds_when_welcome_email_delivery_fails(
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ):
     send_email = AsyncMock(side_effect=WelcomeEmailError("SMTP unavailable"))
     monkeypatch.setattr(auth, "send_welcome_email", send_email)
@@ -100,7 +101,10 @@ def test_registration_reports_welcome_email_delivery_failure(
     )
 
     assert response.status_code == 201
-    assert response.json()["welcome_email_sent"] is False
+    # Delivery happens after the response, so the API only reports that it was queued.
+    assert response.json()["welcome_email_queued"] is True
+    send_email.assert_awaited_once_with("mail-failure@example.com", "Mail Failure User")
+    assert "Welcome email was not delivered" in caplog.text
     assert client.post(
         "/api/v1/auth/login",
         json={"email": "mail-failure@example.com", "password": "strong-password"},

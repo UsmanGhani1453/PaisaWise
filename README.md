@@ -43,8 +43,9 @@ registration attempts to send a welcome email through SMTP. Configure
 `SMTP_FROM_EMAIL` in `backend\.env` with your email provider's SMTP settings.
 Use either `SMTP_USE_STARTTLS=true` (commonly port 587) or `SMTP_USE_SSL=true`
 (commonly port 465), not both. The account is still created if email delivery
-is unavailable; the signup flow will clearly report that the welcome email
-could not be sent. For local testing, use a local SMTP catcher such as Mailpit.
+is unavailable. The email is sent in the background: the signup flow reports when
+SMTP is not configured, and later delivery failures are written to the backend
+log. For local testing, use a local SMTP catcher such as Mailpit.
 
 ## AI assistant setup
 
